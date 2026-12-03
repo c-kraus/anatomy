@@ -1,4 +1,11 @@
-> **THWS fork** of [wheresryan22/anatomy](https://github.com/wheresryan22/anatomy) (MIT). Adds a THWS theme (white, Inter, one accent `#FF6A00`), German/English text, and a scripted timeline (`kit/timeline.mjs`, `window.render(s, t)`) so a figure can be recorded as a video scene without a mouse (`scripts/film.mjs`, or the THWS video-builder's `capture.py`). Example: `examples/foerderband/`. Details: `references/thws.md`, integration notes: `docs/video-builder-integration.md`.
+> **THWS fork** of [wheresryan22/anatomy](https://github.com/wheresryan22/anatomy) (MIT), used by the THWS video-builder for its format **Aufbau** (anatomy of a machine or process).
+>
+> - **THWS look:** white paper, Inter, one accent `#FF6A00`, card frame as in the THWS videos (`kit/thws.mjs`).
+> - **German/English** from one build file (`--lang en`).
+> - **Scripted timeline** (`kit/timeline.mjs`): `window.render(s, t)` and `window.SCENES`, so a figure records as video scenes without a mouse (`scripts/film.mjs`, or the video-builder's `capture.py`). A video project brings its own dramaturgy with `--story story.js`.
+> - **Examples:** `examples/foerderband/` (flow line with a bottleneck) and `examples/venturi/` (Venturi tube with piezometers), each as an interactive page and a video page.
+>
+> Details: `references/thws.md`; integration notes: `docs/video-builder-integration.md`. `iso-kit.mjs` is unchanged, so upstream updates merge with `git fetch upstream`.
 
 <h1 align="center">Anatomy</h1>
 
