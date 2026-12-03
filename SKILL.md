@@ -7,7 +7,9 @@ metadata:
   opencode/slash: "true"
 ---
 
-# Anatomy
+# Anatomy (THWS-Fork)
+
+> **Fork für die THWS (Wirtschaftsingenieurwesen).** Neue Figuren entstehen im THWS-Look (Theme `thws`: weiß, Inter, ein Akzent THWS-Orange `#FF6A00`, Kartenrahmen wie im video-builder), mit Texten auf Deutsch und optional auf Englisch (`--lang en`). Jede Figur bekommt zusätzlich eine Videofassung (`--video`), die ohne Maus über eine Zeitleiste läuft (`window.render(s, t)`, `window.SCENES`). Diese Fassung nimmt der video-builder Bild für Bild auf. Hover und Tastatur der interaktiven Seite bleiben erhalten. Vorlage: `examples/foerderband/` (Fließfertigung mit Engpass). Lies `references/thws.md`, bevor du eine Figur baust. Wo dieser Absatz und der Rest der Datei sich widersprechen, gilt dieser Absatz: Theme `thws` statt dark/light, `lit` ist orange, Wörter aus einer `{ de, en }`-Tabelle.
 
 This skill makes figures like a small instrument on a bench: a heavy base on feet, rails with tick rulers, a carriage on bushings, knurled knobs, coil springs, a dial gauge whose needle moves, screws as tiny dots. The reader understands the idea because they recognise the machine. Every number the figure shows comes from the same model that moves its parts.
 
@@ -92,6 +94,9 @@ The kit is in `kit/`:
 | `kit/audit.mjs` | Proves the geometry. `recorder(P, { order, spring })` collects items, shapes (turned bodies, slabs, prisms, boxes, balls, tubes, pads cut by their host) and routes as the helpers draw them; `settle(R, P)` ray-casts every overlapping pair for true depth, at rest, apart and in the replayed explode, and sets the painter's keys (`overlapsOf`, `orderKeys`); `auditOrExit(R, P)` is the `--audit` hook that runs every check (`clearances`, `solidClearances`, `terminals`, `looseEnds`, `supports`, `folds`, `selfOverlaps`, `crowding` with slender solids as lines, `coverage` for stand-in shapes, `wobble`, `seats`, `depthOrder`) and exits non-zero on any problem. `A.slide` records a rod that slides out of a gland. `references/kit.md`, section 12. |
 | `kit/gl.mjs` | The WebGL layer for shaders inside the drawing: `GLSL_ISO` (the camera in GLSL, including `rayOf` and `pixelOf`), `glCamera(P)`, `glLayer(...)`, and the JS envelopes `smooth`, `burst` and `settle`. For 3D figures, `GLSL_TURN` and `glslPose(name)` bring world points into a moving group and mask a front canvas with `coverOf`. |
 | `kit/turn.mjs`, `kit/turn-build.mjs`, `kit/turn-audit.mjs` | The optional 3D mode. `turn-build.mjs` has `turning(P, { recorder })`: groups (turn, slide, hinge, free), live layers, convex parts with materials, and `T.build`. `turn.mjs` is the runtime: `TURN.mount`, the controller, `TURN.cover`, `TURN.poseUniforms` and `TURN_CSS`. `turn-audit.mjs` has `orbitOrExit`, the orbit audit over every turn angle and motion clip. `references/3d.md`. |
+| `kit/thws.mjs` | THWS-Fork: `THWS_CSS` (Theme `thws`), `thwsPage` (interaktive Seite), `videoPage` (1920 × 1080-Bühne), `words` (de/en), `fmtOf`. `references/thws.md`. |
+| `kit/timeline.mjs` | THWS-Fork: `timeline({ state, scenes, draw })` setzt `window.render(s, t)`, `window.SCENES`, `window.E.check()`; `tw`, `to`, `set`; `fixedSim` für Modelle mit Gedächtnis. Inline per `timelineScript()`. |
+| `scripts/film.mjs` | THWS-Fork: nimmt eine Zeitleisten-Seite auf wie `capture.py` des video-builder (`check`, `stills`, `clips`: MP4 je Szene, 30 fps, plus `scenes.json`), nur mit Node, Chrome und ffmpeg. |
 | `scripts/capture.mjs` | Headless Chrome screenshots, close-ups and console checks, with WebGL on. Run with `node`. |
 | `scripts/drive.mjs` | Scripted headless Chrome with WebGL: move, click, key, slow motion, wait-until, eval, shots and contact sheets that catch pops; `--no-webgl` and `--preload`. |
 | `scripts/lines.mjs` | The line-end check on a built page, in headless Chrome: every texture line must end on a stroke, a dot or an outline. Rings the failures with `--out`; exits 1 on any. |
@@ -182,4 +187,5 @@ Read these as you need them:
 - `references/walkthrough.md`: how the test rig was designed, step by step, from concept to code.
 - `references/3d.md`: the optional 3D mode: groups and poses, live layers, convex parts and their rules, materials, free groups, hinge chains, painter's order, static clutter around a turntable, shaders that follow the turn, the orbit audit, browser checks, performance and limits.
 - `references/print.md`: printable A4 or Letter sheets from a built figure: the three formats, the `sheet.mjs` spec (poses, parts as selectors, focus, hide, crops, rasters for WebGL) and how to check the PDF.
+- `references/thws.md`: THWS-Fork: Look, Sprache, Zeitleiste, Aufnahme für den video-builder.
 - `references/publish.md`: sharing a finished figure in the community gallery with `scripts/publish.mjs`, only when the user asks; nothing is pushed for them.
