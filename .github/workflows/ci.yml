@@ -69,6 +69,13 @@ jobs:
           node examples/push-button/build.mjs
           node examples/push-button/build.mjs --light
 
+      - name: Förderband (THWS fork)
+        run: |
+          node examples/foerderband/build.mjs
+          node examples/foerderband/build.mjs --lang en
+          node examples/foerderband/build.mjs --video
+          node examples/foerderband/build.mjs --video --lang en
+
       - name: Committed pages are unchanged
         run: |
           git status --short

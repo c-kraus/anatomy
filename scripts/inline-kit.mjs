@@ -24,3 +24,13 @@ export function fixedScript() {
 export function glSharedScript() {
   return strip("gl-shared.mjs");
 }
+
+// THWS fork: the scripted timeline (window.render(s, t), window.SCENES) for video scenes.
+export function timelineScript() {
+  return strip("timeline.mjs");
+}
+
+// Any ESM file (a figure's pure model, say) as inline source, with its exports stripped.
+export function moduleScript(path) {
+  return readFileSync(path, "utf8").replace(/^export /gm, "").replace(/^import .*$/gm, "");
+}

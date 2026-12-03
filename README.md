@@ -1,3 +1,5 @@
+> **THWS fork** of [wheresryan22/anatomy](https://github.com/wheresryan22/anatomy) (MIT). Adds a THWS theme (white, Inter, one accent `#FF6A00`), German/English text, and a scripted timeline (`kit/timeline.mjs`, `window.render(s, t)`) so a figure can be recorded as a video scene without a mouse (`scripts/film.mjs`, or the THWS video-builder's `capture.py`). Example: `examples/foerderband/`. Details: `references/thws.md`, integration notes: `docs/video-builder-integration.md`.
+
 <h1 align="center">Anatomy</h1>
 
 <p align="center"><b>A Claude skill that explains an idea by building it as a real, working object.</b><br>Also runs in Antigravity, OpenCode, Codex and MiniMax Code.<br>Crafted, interactive isometric figures with many small precise parts, in SVG, WebGL and 3D.</p>

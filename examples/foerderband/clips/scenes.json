@@ -1,0 +1,14 @@
+{
+ "fb01_linie": {
+  "dur": 9,
+  "last": 1
+ },
+ "fb02_engpass": {
+  "dur": 8,
+  "last": 1
+ },
+ "fb03_verbessern": {
+  "dur": 9,
+  "last": 3.4
+ }
+}

@@ -47,6 +47,10 @@ Fractions are 0..1 across the element.
                                           straight mark (a tick) needs one rooted end; lines with data-free and fade ramps are
                                           exempt. Prints each floating end in card px; out.png marks them with rings. Any failure
                                           makes the run exit 1
+  ["render", scene, t]                    THWS timeline pages: call window.render(scene, t) and wait two animation frames,
+                                          so a shot shows exactly that frame of the video scene (no mouse, no wall clock)
+  ["frames", outDir, scene, fps?, sel?]   every frame of one timeline scene as outDir/00000.png … (default 30 fps, the
+                                          whole page unless sel), to inspect motion or feed ffmpeg; scripts/film.mjs makes MP4s
   ["turn", value, group?]                 set a 3D figure's turn through window.__isoTurn (a number sets the first turn group,
                                           group names another), then wait two animation frames
   ["orbit", out.png, from, to, step, sel?, scale?, [x,y,w,h]?, columns?]
@@ -112,7 +116,7 @@ async function main() {
   }
   const [target, script] = rest;
   const actions = options.actions ?? JSON.parse(script ?? "[]");
-  const kinds = new Set(["scroll", "wait", "move", "click", "drag", "key", "slow", "until", "eval", "shot", "lines", "turn", "orbit", "sheet"]);
+  const kinds = new Set(["scroll", "wait", "move", "click", "drag", "key", "slow", "until", "eval", "shot", "lines", "turn", "orbit", "sheet", "render", "frames"]);
   if (!Array.isArray(actions)) throw new Error("actions must be an array");
   for (const action of actions) {
     if (!Array.isArray(action) || !kinds.has(action[0])) throw new Error(`unknown action ${Array.isArray(action) ? action[0] : action}`);
@@ -287,6 +291,21 @@ async function main() {
         const tiled = await evaluate(`(async()=>{const frames=${JSON.stringify(frames)};const cols=${columns ?? Math.min(count, 6)};const images=await Promise.all(frames.map(src=>new Promise(done=>{const image=new Image();image.onload=()=>done(image);image.src="data:image/png;base64,"+src})));const w=images[0].width,h=images[0].height,rows=Math.ceil(images.length/cols);const canvas=document.createElement("canvas");canvas.width=w*cols;canvas.height=h*rows;const ctx=canvas.getContext("2d");ctx.fillStyle="#808080";ctx.fillRect(0,0,canvas.width,canvas.height);images.forEach((image,index)=>{ctx.drawImage(image,(index%cols)*w,Math.floor(index/cols)*h);ctx.fillStyle="#ff00aa";ctx.font="bold 12px monospace";ctx.fillText(String(index),(index%cols)*w+6,Math.floor(index/cols)*h+16)});return canvas.toDataURL("image/png").split(",")[1]})()`);
         save(out, tiled);
         console.log(`sheet ${out} · ${count} frames every ${every} ms · readouts ${texts.map((text, index) => `${index}:"${text}"`).join(" ")}`);
+      } else if (kind === "render") {
+        const [scene, time] = args;
+        await evaluate(`(()=>{if(typeof window.render!=="function")throw new Error("render action requires window.render(scene, t) (kit/timeline.mjs)");window.render(${Number(scene)},${Number(time)});return new Promise((done)=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))})()`);
+      } else if (kind === "frames") {
+        const [dir, scene, fps = 30, selector] = args;
+        const scenes = await evaluate(`window.SCENES||null`);
+        if (!scenes || !scenes[scene]) throw new Error(`frames: no scene ${scene} in window.SCENES`);
+        const count = Math.round(scenes[scene].dur * fps);
+        mkdirSync(resolve(dir), { recursive: true });
+        for (let index = 0; index <= count; index++) {
+          await evaluate(`(()=>{window.render(${Number(scene)},${index / fps});return new Promise((done)=>requestAnimationFrame(()=>done(true)))})()`);
+          const shot = selector ? await capture(selector, 1) : (await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: options.width, height: options.height, scale: 1 } })).result.data;
+          writeFileSync(join(resolve(dir), `${String(index).padStart(5, "0")}.png`), Buffer.from(shot, "base64"));
+        }
+        console.log(`frames ${dir} · scene ${scene} ${scenes[scene].name} · ${count + 1} frames at ${fps} fps`);
       } else if (kind === "turn") {
         const [value, group] = args;
         const call = group ? `window.__isoTurn.set(${JSON.stringify({ [group]: value })})` : `window.__isoTurn.set(${typeof value === "object" ? JSON.stringify(value) : Number(value)})`;
