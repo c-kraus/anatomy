@@ -6,7 +6,7 @@ Dieser Fork ergänzt Anatomy um drei Dinge. Alles Übrige im Skill gilt unverän
 2. **Deutsch/Englisch** in einer Build-Datei
 3. **Skriptbare Zeitleiste**, damit sich eine Figur ohne Maus als Videoszene aufnehmen lässt
 
-Die Vorlage ist `examples/foerderband/`.
+Die Vorlage ist `examples/foerderband/` (Fluss mit Warteschlangen). Eine zweite Figur ist `examples/venturi/` (Drehkörper mit `kit/lathe.mjs`, Glas, Teilchenströmung, Wassersäulen).
 
 ## 1. Look (`kit/thws.mjs`)
 
