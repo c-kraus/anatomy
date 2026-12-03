@@ -1,6 +1,6 @@
 # Anatomy-Figuren im video-builder: Prüfung und Vorschlag für ein Format „Anatomie/Aufbau“
 
-Stand: 3. Dezember 2026. Der Fork liegt auf `c-kraus/anatomy`, Zweig `thws-stil`, lokal unter `~/Dev/anatomy-thws`. Den video-builder habe ich nicht verändert.
+Stand: 3. Dezember 2026. Der Fork liegt auf `c-kraus/anatomy`, Zweig `thws-stil`, lokal unter `~/Dev/anatomy-thws`. **Nachtrag:** Das Format „Aufbau“ ist seit `thws-skills` 828ea36 im video-builder eingebaut (`references/formate.md`, Storyboard-Vorlage, `SKILL.md`); erstes Video: „Why the slowest station sets the pace“ (1:51).
 
 ## Kurzfassung
 
