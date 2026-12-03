@@ -1063,7 +1063,7 @@ function readoutOf(m, cycles) {
 
 const P = {"origin":[424.8828805001245,241.4971338173965],"scale":1.0520354125153806,"azimuth":64,"elevation":30};
 const LANG = "en";
-const TXT = {"title":"Flow line with a bottleneck","sub":"The slowest station sets the output of the whole line.","fig":"Fig. 1","card":"Conveyor with three stations","hint":"Pointer left/right: cycle time · keys 1–3 pick a station, ← → change it","bottleneck":"Bottleneck","cycle":"cycle","rate":"pcs/min","buffer":"buffer","label":"A conveyor with three work stations. A feeder puts raw parts on the belt, each station presses its part for its cycle time, and finished parts drop into a crate at the end. A buffer builds up in front of the slowest station, whose signal lamp glows orange.","keyLit":"Orange: the station with the longest cycle time, the bottleneck","keyRaised":"Cartons: raw, taped after S1, labelled after S2, strapped after S3","caption":"Throughput = 60 s ÷ longest cycle time. With cycle times of 1.0 s, 2.0 s and 1.5 s the line makes 30 pieces per minute, however fast S1 and S3 are. The buffer in front of S2 (6 places) fills at 0.5 parts per second, then S1 is blocked. Improve S2 to 1.2 s and throughput only rises to 40 pieces per minute: the bottleneck moves to S3.","aria":"Conveyor: keys 1 to 3 pick a station, arrow keys change its cycle time in steps of 0.1 seconds","selected":"selected","s1":"One belt, three stations, one pace","s2":"The buffer grows in front of the bottleneck","s3":"Station 2 gets faster: the bottleneck moves to station 3"};
+const TXT = {"title":"Flow line with a bottleneck","sub":"The slowest station sets the output of the whole line.","fig":"Fig. 1","card":"Conveyor with three stations","hint":"Pointer left/right: cycle time · keys 1–3 pick a station, ← → change it","bottleneck":"Bottleneck","cycle":"cycle","rate":"per min","buffer":"buffer","label":"A conveyor with three work stations. A feeder puts raw parts on the belt, each station presses its part for its cycle time, and finished parts drop into a crate at the end. A buffer builds up in front of the slowest station, whose signal lamp glows orange.","keyLit":"Orange: the station with the longest cycle time, the bottleneck","keyRaised":"Cartons: empty, taped after S1, labelled after S2, strapped after S3","caption":"Throughput = 60 s ÷ longest cycle time. With cycle times of 1.0 s, 2.0 s and 1.5 s the line makes 30 pieces per minute, however fast S1 and S3 are. The buffer in front of S2 (6 places) fills at 0.5 parts per second, then S1 is blocked. Improve S2 to 1.2 s and throughput only rises to 40 pieces per minute: the bottleneck moves to S3.","aria":"Conveyor: keys 1 to 3 pick a station, arrow keys change its cycle time in steps of 0.1 seconds","selected":"selected","s1":"One belt, three stations, one pace","s2":"The buffer grows in front of the bottleneck","s3":"Station 2 gets faster: the bottleneck moves to station 3"};
 const BZ = 40.5, RAM_STROKE = 4;
 const DT = 1 / 120;
 const svg = document.querySelector(".iso-svg");
@@ -1089,11 +1089,19 @@ function paint(m, cycles, opts = {}) {
     rams[i].setAttribute("transform", translateAlong(P, [0, 0, -press]));
   });
   // the bottleneck is the one lit part
+  // opts.focus: a station index lights that one instead (-2: none), for scenes that name the stations
   const r = readoutOf(m, cycles);
-  heads.forEach((el, i) => el.toggleAttribute("data-lit", i === r.bottleneck));
-  svg.querySelectorAll("[data-lamp]").forEach((g, i) => g.querySelectorAll(".fb-litable").forEach((el) => el.toggleAttribute("data-lit", i === r.bottleneck)));
+  const lit = opts.focus === undefined || opts.focus === -1 ? r.bottleneck : opts.focus;
+  heads.forEach((el, i) => el.toggleAttribute("data-lit", i === lit));
+  svg.querySelectorAll("[data-lamp]").forEach((g, i) => g.querySelectorAll(".fb-litable").forEach((el) => el.toggleAttribute("data-lit", i === lit)));
   for (const s of [1, 2]) glows[s].style.opacity = String(opts.glow?.[s] ?? (r.bottleneck === s && m.segments[s].length > 1 ? 1 : 0));
   const cap = capacityOf(LINE, Math.max(1, r.bottleneck));
+  if (opts.mode === "cycles" || opts.mode === "buffer") {
+    // "cycles": the three cycle times; "buffer": the queue in front of the bottleneck
+    const text = opts.mode === "cycles" ? cycles.map((c, i) => "S" + (i + 1) + " " + num(c, 1) + " s").join(" · ") : TXT.buffer + " " + r.buffer + "/" + cap;
+    if (readout.textContent !== text) readout.textContent = text;
+    return r;
+  }
   const key = TXT.bottleneck + " S" + (r.bottleneck + 1);
   const rest = " · " + TXT.cycle + " " + num(r.cycle, 1) + " s · " + num(r.rate, 0) + " " + TXT.rate + (r.bottleneck > 0 ? " · " + TXT.buffer + " " + r.buffer + "/" + cap : "") + (opts.extra ?? "");
   if (opts.html) { const html = '<span class="iso-readout-key">' + key + "</span>" + rest; if (readout.innerHTML !== html) readout.innerHTML = html; }
@@ -1101,20 +1109,36 @@ function paint(m, cycles, opts = {}) {
   return r;
 }
 
-const sim = fixedSim({ create: createLine, step: (m, dt, S) => stepLine(m, dt, [S.c1, S.c2, S.c3]), dt: DT });
-const figure = document.querySelector(".iso-figure");
-timeline({
-  state: { c1: LINE.cycles[0], c2: LINE.cycles[1], c3: LINE.cycles[2], show: 0, glow1: 0, glow2: 0 },
+const STORY = {
+  state: {},
   scenes: [
     { name: "fb01_linie", dur: 9, sub: TXT.s1, tw: [tw(0.3, 0.7, to("show", 0, 1))] },
     { name: "fb02_engpass", dur: 8, sub: TXT.s2, tw: [tw(0.4, 0.6, to("glow1", 0, 1))] },
     { name: "fb03_verbessern", dur: 9, sub: TXT.s3, tw: [tw(0.6, 2.0, to("c2", 2.0, 1.2)), tw(1.2, 0.6, to("glow1", 1, 0)), tw(2.8, 0.6, to("glow2", 0, 1))] },
   ],
+};
+
+const sim = fixedSim({ create: createLine, step: (m, dt, S) => { if (S.on) stepLine(m, dt, [S.c1, S.c2, S.c3]); }, dt: DT });
+const figure = document.querySelector(".iso-figure");
+const overlays = {};
+for (const o of STORY.overlays ?? []) {
+  const el = document.createElement("div");
+  el.className = "v-overlay " + (o.className ?? "");
+  el.innerHTML = o.html;
+  Object.assign(el.style, { position: "absolute", opacity: "0" }, o.css ?? {});
+  document.body.appendChild(el);
+  overlays[o.id] = el;
+}
+timeline({
+  state: { c1: LINE.cycles[0], c2: LINE.cycles[1], c3: LINE.cycles[2], show: 0, dim: 1, glow1: 0, glow2: 0, on: 1, focus: -1, mode: "full", ...Object.fromEntries((STORY.overlays ?? []).map((o) => ["ov_" + o.id, 0])), ...STORY.state },
+  scenes: STORY.scenes,
   frame: document.querySelector(".iso-plate"),
   draw(S, stateAtTime) {
     const m = sim.at(S.time, (time) => stateAtTime(time));
-    figure.style.opacity = String(S.show);
-    paint(m, [S.c1, S.c2, S.c3], { html: true, glow: { 1: S.glow1, 2: S.glow2 } });
+    figure.style.opacity = String(S.show * S.dim);
+    for (const id in overlays) overlays[id].style.opacity = String(S["ov_" + id]);
+    const glow = { 1: S.glow1, 2: S.glow2 };
+    paint(m, [S.c1, S.c2, S.c3], { html: true, glow, focus: S.focus, mode: S.mode });
   },
 });
 </script></body></html>

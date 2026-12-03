@@ -7,8 +7,8 @@
 //
 // The video page has no pointer: window.render(s, t) and window.SCENES (kit/timeline.mjs) drive it,
 // so the video-builder's capture.py and scripts/film.mjs record it frame by frame.
-import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as k from "../../kit/iso-kit.mjs";
 import { thwsPage, videoPage, words } from "../../kit/thws.mjs";
@@ -19,6 +19,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const lang = argv.includes("--lang") ? argv[argv.indexOf("--lang") + 1] : "de";
 const video = argv.includes("--video");
+const storyFile = argv.includes("--story") ? argv[argv.indexOf("--story") + 1] : null;
+const outFile = argv.includes("--out") ? argv[argv.indexOf("--out") + 1] : null;
 
 const TXT = words(
   {
@@ -52,12 +54,12 @@ const TXT = words(
       hint: "Pointer left/right: cycle time · keys 1–3 pick a station, ← → change it",
       bottleneck: "Bottleneck",
       cycle: "cycle",
-      rate: "pcs/min",
+      rate: "per min",
       buffer: "buffer",
       label:
         "A conveyor with three work stations. A feeder puts raw parts on the belt, each station presses its part for its cycle time, and finished parts drop into a crate at the end. A buffer builds up in front of the slowest station, whose signal lamp glows orange.",
       keyLit: "Orange: the station with the longest cycle time, the bottleneck",
-      keyRaised: "Cartons: raw, taped after S1, labelled after S2, strapped after S3",
+      keyRaised: "Cartons: empty, taped after S1, labelled after S2, strapped after S3",
       caption:
         "Throughput = 60 s ÷ longest cycle time. With cycle times of 1.0 s, 2.0 s and 1.5 s the line makes 30 pieces per minute, however fast S1 and S3 are. The buffer in front of S2 (6 places) fills at 0.5 parts per second, then S1 is blocked. Improve S2 to 1.2 s and throughput only rises to 40 pieces per minute: the bottleneck moves to S3.",
       aria: "Conveyor: keys 1 to 3 pick a station, arrow keys change its cycle time in steps of 0.1 seconds",
@@ -348,11 +350,19 @@ function paint(m, cycles, opts = {}) {
     rams[i].setAttribute("transform", translateAlong(P, [0, 0, -press]));
   });
   // the bottleneck is the one lit part
+  // opts.focus: a station index lights that one instead (-2: none), for scenes that name the stations
   const r = readoutOf(m, cycles);
-  heads.forEach((el, i) => el.toggleAttribute("data-lit", i === r.bottleneck));
-  svg.querySelectorAll("[data-lamp]").forEach((g, i) => g.querySelectorAll(".fb-litable").forEach((el) => el.toggleAttribute("data-lit", i === r.bottleneck)));
+  const lit = opts.focus === undefined || opts.focus === -1 ? r.bottleneck : opts.focus;
+  heads.forEach((el, i) => el.toggleAttribute("data-lit", i === lit));
+  svg.querySelectorAll("[data-lamp]").forEach((g, i) => g.querySelectorAll(".fb-litable").forEach((el) => el.toggleAttribute("data-lit", i === lit)));
   for (const s of [1, 2]) glows[s].style.opacity = String(opts.glow?.[s] ?? (r.bottleneck === s && m.segments[s].length > 1 ? 1 : 0));
   const cap = capacityOf(LINE, Math.max(1, r.bottleneck));
+  if (opts.mode === "cycles" || opts.mode === "buffer") {
+    // "cycles": the three cycle times; "buffer": the queue in front of the bottleneck
+    const text = opts.mode === "cycles" ? cycles.map((c, i) => "S" + (i + 1) + " " + num(c, 1) + " s").join(" · ") : TXT.buffer + " " + r.buffer + "/" + cap;
+    if (readout.textContent !== text) readout.textContent = text;
+    return r;
+  }
   const key = TXT.bottleneck + " S" + (r.bottleneck + 1);
   const rest = " · " + TXT.cycle + " " + num(r.cycle, 1) + " s · " + num(r.rate, 0) + " " + TXT.rate + (r.bottleneck > 0 ? " · " + TXT.buffer + " " + r.buffer + "/" + cap : "") + (opts.extra ?? "");
   if (opts.html) { const html = '<span class="iso-readout-key">' + key + "</span>" + rest; if (readout.innerHTML !== html) readout.innerHTML = html; }
@@ -412,21 +422,42 @@ paint(model, cycles);
 
 // Video: three scenes, about 26 s. S holds what the tweens change; the line is simulated
 // with a fixed step up to S.time, with the cycle times the timeline had at every earlier step.
-const LIVE_VIDEO = `
-const sim = fixedSim({ create: createLine, step: (m, dt, S) => stepLine(m, dt, [S.c1, S.c2, S.c3]), dt: DT });
-const figure = document.querySelector(".iso-figure");
-timeline({
-  state: { c1: LINE.cycles[0], c2: LINE.cycles[1], c3: LINE.cycles[2], show: 0, glow1: 0, glow2: 0 },
+// Video: the default story has three scenes (about 26 s). A video project can pass its own
+// story with --story file.js: a script that sets STORY = { state, scenes, overlays } (see
+// references/thws.md). S holds what the tweens change; the line is simulated with a fixed step
+// up to S.time, with the cycle times the timeline had at every earlier step, and only while S.on.
+const DEFAULT_STORY = `
+const STORY = {
+  state: {},
   scenes: [
     { name: "fb01_linie", dur: 9, sub: TXT.s1, tw: [tw(0.3, 0.7, to("show", 0, 1))] },
     { name: "fb02_engpass", dur: 8, sub: TXT.s2, tw: [tw(0.4, 0.6, to("glow1", 0, 1))] },
     { name: "fb03_verbessern", dur: 9, sub: TXT.s3, tw: [tw(0.6, 2.0, to("c2", 2.0, 1.2)), tw(1.2, 0.6, to("glow1", 1, 0)), tw(2.8, 0.6, to("glow2", 0, 1))] },
   ],
+};
+`;
+const LIVE_VIDEO = `
+const sim = fixedSim({ create: createLine, step: (m, dt, S) => { if (S.on) stepLine(m, dt, [S.c1, S.c2, S.c3]); }, dt: DT });
+const figure = document.querySelector(".iso-figure");
+const overlays = {};
+for (const o of STORY.overlays ?? []) {
+  const el = document.createElement("div");
+  el.className = "v-overlay " + (o.className ?? "");
+  el.innerHTML = o.html;
+  Object.assign(el.style, { position: "absolute", opacity: "0" }, o.css ?? {});
+  document.body.appendChild(el);
+  overlays[o.id] = el;
+}
+timeline({
+  state: { c1: LINE.cycles[0], c2: LINE.cycles[1], c3: LINE.cycles[2], show: 0, dim: 1, glow1: 0, glow2: 0, on: 1, focus: -1, mode: "full", ...Object.fromEntries((STORY.overlays ?? []).map((o) => ["ov_" + o.id, 0])), ...STORY.state },
+  scenes: STORY.scenes,
   frame: document.querySelector(".iso-plate"),
   draw(S, stateAtTime) {
     const m = sim.at(S.time, (time) => stateAtTime(time));
-    figure.style.opacity = String(S.show);
-    paint(m, [S.c1, S.c2, S.c3], { html: true, glow: { 1: S.glow1, 2: S.glow2 } });
+    figure.style.opacity = String(S.show * S.dim);
+    for (const id in overlays) overlays[id].style.opacity = String(S["ov_" + id]);
+    const glow = { 1: S.glow1, 2: S.glow2 };
+    paint(m, [S.c1, S.c2, S.c3], { html: true, glow, focus: S.focus, mode: S.mode });
   },
 });
 `;
@@ -443,9 +474,9 @@ const plateBody = (stageAttrs) => k.plateHtml({
 });
 
 const suffix = (video ? "-video" : "") + (lang === "en" ? "-en" : "");
-const file = join(HERE, `foerderband${suffix}.html`);
+const file = outFile ? resolve(outFile) : join(HERE, `foerderband${suffix}.html`);
 if (video) {
-  writeFileSync(file, videoPage({ title: TXT.title, sub: TXT.s1, lang, body: plateBody(""), script: kitScript() + timelineScript() + MODEL + CONST + LIVE_VIDEO }));
+  writeFileSync(file, videoPage({ title: TXT.title, sub: TXT.s1, lang, body: plateBody(""), script: kitScript() + timelineScript() + MODEL + CONST + (storyFile ? readFileSync(storyFile, "utf8") : DEFAULT_STORY) + LIVE_VIDEO }));
 } else {
   writeFileSync(file, thwsPage({ title: TXT.title, sub: TXT.sub, lang, body: plateBody(` tabindex="0" role="slider" aria-label="${TXT.aria}" aria-valuemin="0.6" aria-valuemax="2.4" aria-valuenow="2.0" style="touch-action:pan-y"`), script: kitScript() + MODEL + CONST + LIVE_WEB, width: 980 }));
 }
