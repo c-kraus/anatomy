@@ -91,6 +91,14 @@ node scripts/film.mjs examples/foerderband/foerderband-video.html clips  clips/ 
 uv run --with playwright python -I ~/Dev/thws-skills/video-builder/scripts/capture.py foerderband-video.html clips clips/
 ```
 
+Ein Videoprojekt bringt seine eigene Dramaturgie mit, ohne `build.mjs` zu ändern:
+
+```sh
+node examples/foerderband/build.mjs --video --lang en --story anim/story.js --out anim/bottleneck.html
+```
+
+`story.js` ist ein Skript, das `const STORY = { state, scenes, overlays }` setzt. `scenes` hat dasselbe Schema wie oben (Zeiten am besten aus dem Sprechtext mit `sc()`/`tw()`). `overlays` sind absolut gesetzte HTML-Karten (Formel, Merksatz), deren Deckkraft der Zustand `ov_<id>` steuert. Weitere Zustände der Förderband-Figur: `on` (Band läuft), `focus` (−1 Engpass automatisch, −2 keiner, sonst Station), `mode` (`cycles`, `buffer`, `full`: was die Anzeige zeigt), `dim` (Figur abblenden).
+
 In `drive.mjs` gibt es zwei neue Aktionen:
 
 - `["render", s, t]` setzt ein Bild der Zeitleiste, danach z. B. `["shot", …]` oder `["lines", …]`.
